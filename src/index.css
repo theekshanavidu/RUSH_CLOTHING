@@ -1,0 +1,109 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: 'Syne', sans-serif;
+  --font-body: 'Outfit', sans-serif;
+  --color-gold: #d4af37;
+  --color-gold-dark: #aa8416;
+  --color-neon-rose: #ff2a5f;
+  
+  /* Semantic variables mapped to Tailwind v4 colors */
+  --color-theme-bg: var(--theme-bg);
+  --color-theme-text: var(--theme-text);
+  --color-theme-muted: var(--theme-text-muted);
+  --color-theme-card: var(--theme-card-bg);
+  --color-theme-border: var(--theme-border);
+  --color-theme-nav: var(--theme-nav-bg);
+}
+
+:root {
+  /* Default is Dark Theme */
+  --theme-bg: #0d0d0d;
+  --theme-text: #f3f4f6;
+  --theme-text-muted: #9ca3af;
+  --theme-card-bg: rgba(26, 26, 26, 0.45);
+  --theme-border: rgba(255, 255, 255, 0.08);
+  --theme-nav-bg: rgba(13, 13, 13, 0.8);
+}
+
+:root.light-theme {
+  /* Light Theme Overrides */
+  --theme-bg: #f9f9fb;
+  --theme-text: #111827;
+  --theme-text-muted: #4b5563;
+  --theme-card-bg: rgba(255, 255, 255, 0.9);
+  --theme-border: rgba(0, 0, 0, 0.09);
+  --theme-nav-bg: rgba(255, 255, 255, 0.85);
+}
+
+/* Custom scrollbar and base adjustments */
+html {
+  scroll-behavior: smooth;
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+  font-family: 'Outfit', sans-serif;
+  overflow-x: hidden;
+  transition: background-color 0.4s ease, color 0.4s ease;
+}
+
+body {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+}
+
+/* Custom scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: var(--theme-bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--theme-border);
+  border-radius: 10px;
+  transition: background 0.3s ease;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #d4af37;
+}
+
+/* Modern glassmorphism utility classes */
+.glass-panel {
+  background: var(--theme-nav-bg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid var(--theme-border);
+  transition: background 0.4s ease, border 0.4s ease;
+}
+
+.glass-panel-light {
+  background: var(--theme-card-bg);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid var(--theme-border);
+  transition: background 0.4s ease, border 0.4s ease;
+}
+
+/* Glowing animations & effects */
+.glow-gold {
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.2);
+}
+
+.glow-text-gold {
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.3);
+}
+
+.text-gradient {
+  background: linear-gradient(135deg, var(--theme-text) 0%, var(--theme-text-muted) 50%, #d4af37 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+/* Animation utilities for scrolling */
+.hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.hide-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
