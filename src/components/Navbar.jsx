@@ -202,8 +202,26 @@ export default function Navbar({ cartCount, onCartClick, theme, onThemeToggle, u
                           <p className="text-xs font-bold text-theme-text truncate">{user.displayName || 'Streetwear Fan'}</p>
                         </div>
                         <button
+                          onClick={(e) => {
+                            setIsProfileDropdownOpen(false);
+                            handleLinkClick(e, '/profile');
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-theme-text hover:bg-white/5 rounded-lg transition-colors cursor-pointer mt-1 font-semibold"
+                        >
+                          <User className="w-3.5 h-3.5" /> My Profile
+                        </button>
+                        <button
+                          onClick={(e) => {
+                            setIsProfileDropdownOpen(false);
+                            handleLinkClick(e, '/profile?tab=orders');
+                          }}
+                          className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-theme-text hover:bg-white/5 rounded-lg transition-colors cursor-pointer mt-0.5 font-semibold"
+                        >
+                          <ShoppingBag className="w-3.5 h-3.5" /> My Orders
+                        </button>
+                        <button
                           onClick={handleLogout}
-                          className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer mt-1 font-semibold"
+                          className="w-full flex items-center gap-2 px-3 py-2.5 text-xs text-red-400 hover:bg-white/5 rounded-lg transition-colors cursor-pointer mt-0.5 font-semibold"
                         >
                           <LogOut className="w-3.5 h-3.5" /> Log Out
                         </button>

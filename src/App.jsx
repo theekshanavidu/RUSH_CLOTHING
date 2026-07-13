@@ -6,6 +6,11 @@ import Home from './pages/Home';
 import Products from './pages/Products';
 import SizeGuide from './pages/SizeGuide';
 import Contact from './pages/Contact';
+import ProductDetail from './pages/ProductDetail';
+import Checkout from './pages/Checkout';
+import Profile from './pages/Profile';
+import ReviewPage from './pages/ReviewPage';
+import PageTransition from './components/PageTransition';
 import { onAuthStateChanged } from 'firebase/auth';
 import { auth } from './firebase';
 
@@ -37,16 +42,24 @@ export default function App() {
     }
   }, [theme]);
 
-  // Handle route change history popstates (back/forward browser buttons)
+  // Handle route change history popstates (back/forward browser buttons) and hash changes
   useEffect(() => {
     const handlePopState = () => {
       setCurrentPath(window.location.pathname);
     };
     window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
+    window.addEventListener('hashchange', handlePopState);
+    return () => {
+      window.removeEventListener('popstate', handlePopState);
+      window.removeEventListener('hashchange', handlePopState);
+    };
   }, []);
 
   const handleNavigate = (path) => {
+    if (path === -1) {
+      window.history.back();
+      return;
+    }
     window.history.pushState(null, null, path);
     setCurrentPath(path);
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -96,12 +109,50 @@ export default function App() {
   // Route Render Switcher
   const renderPageContent = () => {
     const basePath = currentPath.split('?')[0];
+    const hashPath = window.location.hash;
+
+    // ── Product Detail Route Matching (Path or Hash) ──
+    let productId = '';
+    let isProductPage = false;
+    if (basePath.startsWith('/product/')) {
+      productId = basePath.split('/product/')[1];
+      isProductPage = true;
+    } else if (hashPath.startsWith('#/product/')) {
+      productId = hashPath.split('#/product/')[1];
+      isProductPage = true;
+    }
+
+    if (isProductPage && productId) {
+      const cleanProductId = productId.split('?')[0].replace(/\/$/, '');
+      return <ProductDetail productId={cleanProductId} onNavigate={handleNavigate} onAddToCart={handleAddToCart} />;
+    }
+
+    // ── Review Page Route Matching (Path or Hash) ──
+    let orderId = '';
+    let isReviewPage = false;
+    if (basePath.startsWith('/review/')) {
+      orderId = basePath.split('/review/')[1];
+      isReviewPage = true;
+    } else if (hashPath.startsWith('#/review/')) {
+      orderId = hashPath.split('#/review/')[1];
+      isReviewPage = true;
+    }
+
+    if (isReviewPage && orderId) {
+      const cleanOrderId = orderId.split('?')[0].replace(/\/$/, '');
+      return <ReviewPage orderId={cleanOrderId} onNavigate={handleNavigate} />;
+    }
+
     switch (basePath) {
       case '/':
       case '/home':
         return <Home onNavigate={handleNavigate} onAddToCart={handleAddToCart} />;
       case '/products':
-        return <Products onAddToCart={handleAddToCart} currentPath={currentPath} />;
+        return <Products onAddToCart={handleAddToCart} currentPath={currentPath} onNavigate={handleNavigate} />;
+      case '/checkout':
+        return <Checkout cartItems={cartItems} onClearCart={handleClearCart} onNavigate={handleNavigate} user={user} />;
+      case '/profile':
+        return <Profile user={user} onNavigate={handleNavigate} />;
       case '/about':
       case '/size-guide':
         return <SizeGuide />;
@@ -130,7 +181,9 @@ export default function App() {
 
         {/* Dynamic Route Content */}
         <main className="pt-20">
-          {renderPageContent()}
+          <PageTransition routeKey={currentPath.split('?')[0]}>
+            {renderPageContent()}
+          </PageTransition>
         </main>
       </div>
 
@@ -151,6 +204,7 @@ export default function App() {
         onClearCart={handleClearCart}
         user={user}
         onLoginClick={() => setIsAuthModalOpen(true)}
+        onNavigate={handleNavigate}
       />
     </div>
   );

@@ -63,7 +63,14 @@ const PRODUCTS = [
   }
 ];
 
-export default function Collections({ onAddToCart }) {
+export default function Collections({ products, onAddToCart, onNavigate }) {
+  const getHexValue = (cls) => {
+    if (cls.startsWith('bg-[') && cls.endsWith(']')) {
+      return cls.substring(4, cls.length - 1);
+    }
+    if (cls.startsWith('#')) return cls;
+    return '#000000';
+  };
   const [selectedProduct, setSelectedProduct] = useState(null);
   const [selectedSize, setSelectedSize] = useState('M');
   const [selectedColor, setSelectedColor] = useState('');
@@ -79,6 +86,7 @@ export default function Collections({ onAddToCart }) {
     onAddToCart({
       id: `${product.id}-${selectedSize}-${selectedColor}`,
       productId: product.id,
+      productDocId: product.docId || null,
       name: product.name,
       price: product.price,
       image: product.image,
@@ -92,6 +100,9 @@ export default function Collections({ onAddToCart }) {
       setSuccessMessage(false);
     }, 2000);
   };
+
+  const selectedSizeStock = selectedProduct?.stock?.[`${selectedColor}-${selectedSize}`] ?? 10;
+  const isOutOfStock = selectedSizeStock <= 0;
 
   return (
     <section id="collections" className="py-24 px-6 max-w-7xl mx-auto relative">
@@ -252,7 +263,8 @@ export default function Collections({ onAddToCart }) {
                             selectedColor === color.name 
                               ? 'border-gold scale-110 shadow-lg shadow-gold/20' 
                               : 'border-transparent hover:scale-105'
-                          } ${color.class}`}
+                          }`}
+                          style={{ backgroundColor: getHexValue(color.class) }}
                           title={color.name}
                         >
                           {selectedColor === color.name && (
@@ -267,19 +279,24 @@ export default function Collections({ onAddToCart }) {
                   <div className="mb-8">
                     <span className="text-[10px] text-theme-muted uppercase tracking-widest block mb-2">Select Size</span>
                     <div className="flex gap-2">
-                      {selectedProduct.sizes.map((size) => (
-                        <button
-                          key={size}
-                          onClick={() => setSelectedSize(size)}
-                          className={`w-10 h-10 border text-xs font-bold transition-all rounded cursor-pointer ${
-                            selectedSize === size 
-                              ? 'border-gold bg-gold text-black border-gold' 
-                              : 'border-theme-border text-theme-muted hover:border-gold hover:text-gold'
-                          }`}
-                        >
-                          {size}
-                        </button>
-                      ))}
+                      {selectedProduct.sizes.map((size) => {
+                        const isSizeOutOfStock = (selectedProduct.stock?.[`${selectedColor}-${size}`] ?? 10) <= 0;
+                        return (
+                          <button
+                            key={size}
+                            onClick={() => setSelectedSize(size)}
+                            className={`w-10 h-10 border text-xs font-bold transition-all rounded cursor-pointer relative ${
+                              selectedSize === size 
+                                ? 'border-gold bg-gold text-black border-gold' 
+                                : isSizeOutOfStock
+                                  ? 'border-neutral-800 text-neutral-600 bg-neutral-900/30 opacity-50 line-through'
+                                  : 'border-theme-border text-theme-muted hover:border-gold hover:text-gold'
+                            }`}
+                          >
+                            {size}
+                          </button>
+                        );
+                      })}
                     </div>
                   </div>
                 </div>
@@ -287,10 +304,15 @@ export default function Collections({ onAddToCart }) {
                 {/* Add to Cart Actions */}
                 <div className="flex flex-col gap-3">
                   <button
-                    onClick={() => handleAddToCart(selectedProduct)}
-                    className="w-full py-4 bg-theme-text text-theme-bg hover:bg-gold hover:text-black font-bold uppercase tracking-widest text-xs transition-colors duration-300 rounded cursor-pointer shadow-lg hover:shadow-gold/25"
+                    onClick={() => !isOutOfStock && handleAddToCart(selectedProduct)}
+                    disabled={isOutOfStock}
+                    className={`w-full py-4 font-bold uppercase tracking-widest text-xs transition-colors duration-300 rounded cursor-pointer ${
+                      isOutOfStock
+                        ? 'bg-neutral-900 border border-theme-border text-theme-muted cursor-not-allowed opacity-50'
+                        : 'bg-theme-text text-theme-bg hover:bg-gold hover:text-black shadow-lg hover:shadow-gold/25'
+                    }`}
                   >
-                    Add To Bag
+                    {isOutOfStock ? 'OUT OF STOCK' : 'Add To Bag'}
                   </button>
                   
                   {successMessage && (

@@ -1,26 +1,21 @@
 import React, { useState, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Plus, X, Star, Check, ChevronDown, ChevronUp, Search as SearchIcon } from 'lucide-react';
-import { PRODUCTS } from '../data/products';
+import { Plus, Star, ChevronDown, ChevronUp, Search as SearchIcon, Loader2 } from 'lucide-react';
+import { useProducts } from '../hooks/useProducts';
 
-export default function Products({ onAddToCart }) {
+export default function Products({ onAddToCart, currentPath, onNavigate }) {
+  const { products, loading } = useProducts();
   // Navigation & Filter States
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedCategories, setSelectedCategories] = useState([]);
   const [maxPrice, setMaxPrice] = useState(50000);
   const [selectedColor, setSelectedColor] = useState('');
-  const [sortBy, setSortBy] = useState('featured'); // 'featured', 'low-high', 'high-low'
+  const [sortBy, setSortBy] = useState('featured');
 
   // Expandable filters
   const [isCategoryOpen, setIsCategoryOpen] = useState(true);
   const [isPriceOpen, setIsPriceOpen] = useState(true);
   const [isColorOpen, setIsColorOpen] = useState(true);
-
-  // Quick View details
-  const [selectedProduct, setSelectedProduct] = useState(null);
-  const [selectedSize, setSelectedSize] = useState('M');
-  const [modalColor, setModalColor] = useState('');
-  const [successMessage, setSuccessMessage] = useState(false);
 
   const categories = ['Outerwear', 'Essentials', 'Bottoms'];
   const colors = ['Black', 'Graphite', 'Sand', 'White', 'Grey', 'Olive', 'Khaki'];
@@ -41,33 +36,9 @@ export default function Products({ onAddToCart }) {
     setSortBy('featured');
   };
 
-  const openQuickView = (product) => {
-    setSelectedProduct(product);
-    setSelectedSize(product.sizes[0]);
-    setModalColor(product.colors[0].name);
-  };
-
-  const handleAddToCart = (product) => {
-    onAddToCart({
-      id: `${product.id}-${selectedSize}-${modalColor}`,
-      productId: product.id,
-      name: product.name,
-      price: product.price,
-      image: product.image,
-      size: selectedSize,
-      color: modalColor,
-      quantity: 1
-    });
-
-    setSuccessMessage(true);
-    setTimeout(() => {
-      setSuccessMessage(false);
-    }, 2000);
-  };
-
   // Filtered & Sorted Products
   const filteredProducts = useMemo(() => {
-    let result = [...PRODUCTS];
+    let result = [...products];
 
     // Search query filter
     if (searchQuery.trim() !== '') {
@@ -100,7 +71,15 @@ export default function Products({ onAddToCart }) {
     }
 
     return result;
-  }, [searchQuery, selectedCategories, maxPrice, selectedColor, sortBy]);
+  }, [products, searchQuery, selectedCategories, maxPrice, selectedColor, sortBy]);
+
+  if (loading) {
+    return (
+      <div className="min-h-[80vh] flex items-center justify-center text-theme-muted">
+        <Loader2 className="w-8 h-8 animate-spin text-gold" />
+      </div>
+    );
+  }
 
   return (
     <div className="py-12 px-6 max-w-7xl mx-auto min-h-[80vh]">
@@ -281,21 +260,22 @@ export default function Products({ onAddToCart }) {
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
                   transition={{ duration: 0.5 }}
-                  className="group relative flex flex-col bg-theme-card rounded-xl overflow-hidden border border-theme-border hover:border-gold/30 transition-all duration-300"
+                  onClick={() => onNavigate(`/product/${product.id}`)}
+                  className="group relative flex flex-col bg-theme-card rounded-xl overflow-hidden border border-theme-border hover:border-gold/30 transition-all duration-300 cursor-pointer"
                 >
                   {/* Image Wrapper */}
-                  <div className="relative aspect-[4/5] bg-neutral-900 overflow-hidden cursor-pointer" onClick={() => openQuickView(product)}>
+                  <div className="relative aspect-[4/5] bg-neutral-900 overflow-hidden">
                     <img 
                       src={product.image} 
                       alt={product.name} 
                       className="w-full h-full object-cover transform group-hover:scale-105 transition-transform duration-700 ease-out"
                     />
                     <div className="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 transition-opacity duration-300 flex items-center justify-center">
-                      <button 
-                        className="px-6 py-2.5 bg-white text-black text-xs font-semibold tracking-widest uppercase rounded-full transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 cursor-pointer shadow-lg hover:bg-gold hover:text-black"
+                      <span 
+                        className="px-6 py-2.5 bg-white text-black text-xs font-semibold tracking-widest uppercase rounded-full transform translate-y-4 group-hover:translate-y-0 transition-all duration-300 shadow-lg"
                       >
-                        Quick View
-                      </button>
+                        View Details
+                      </span>
                     </div>
                     
                     <span className="absolute top-4 left-4 text-[9px] font-bold uppercase tracking-[0.2em] bg-theme-bg/85 text-theme-text px-3 py-1.5 rounded-full border border-theme-border">
@@ -323,12 +303,11 @@ export default function Products({ onAddToCart }) {
                           Rs. {product.price.toLocaleString()}
                         </span>
                       </div>
-                      <button 
-                        onClick={() => openQuickView(product)}
-                        className="w-10 h-10 rounded-full bg-theme-card border border-theme-border text-theme-text flex items-center justify-center hover:bg-gold hover:text-black hover:border-gold transition-all duration-300 cursor-pointer"
+                      <div 
+                        className="w-10 h-10 rounded-full bg-theme-card border border-theme-border text-theme-text flex items-center justify-center group-hover:bg-gold group-hover:text-black group-hover:border-gold transition-all duration-300"
                       >
                         <Plus className="w-4 h-4" />
-                      </button>
+                      </div>
                     </div>
                   </div>
                 </motion.div>
@@ -339,136 +318,6 @@ export default function Products({ onAddToCart }) {
         </div>
 
       </div>
-
-      {/* Quick View Modal */}
-      <AnimatePresence>
-        {selectedProduct && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-            {/* Backdrop */}
-            <motion.div 
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              onClick={() => setSelectedProduct(null)}
-              className="absolute inset-0 bg-black/80 backdrop-blur-sm"
-            />
-            
-            {/* Modal Box */}
-            <motion.div 
-              initial={{ opacity: 0, scale: 0.9, y: 20 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.9, y: 20 }}
-              transition={{ type: 'spring', damping: 25, stiffness: 180 }}
-              className="relative w-full max-w-4xl bg-theme-bg border border-theme-border rounded-2xl overflow-hidden shadow-2xl z-10 flex flex-col md:flex-row max-h-[90vh] md:max-h-[85vh] overflow-y-auto"
-            >
-              {/* Close Button */}
-              <button 
-                onClick={() => setSelectedProduct(null)}
-                className="absolute top-4 right-4 z-20 w-8 h-8 rounded-full bg-theme-card border border-theme-border flex items-center justify-center text-theme-muted hover:text-theme-text transition-colors cursor-pointer"
-              >
-                <X className="w-4 h-4" />
-              </button>
-
-              {/* Left Side: Image */}
-              <div className="w-full md:w-1/2 bg-neutral-950 flex items-center justify-center p-4">
-                <img 
-                  src={selectedProduct.image} 
-                  alt={selectedProduct.name} 
-                  className="w-full h-auto max-h-[40vh] md:max-h-[60vh] object-contain"
-                />
-              </div>
-
-              {/* Right Side: details */}
-              <div className="w-full md:w-1/2 p-8 flex flex-col justify-between text-left">
-                <div>
-                  <span className="text-[10px] font-bold text-gold uppercase tracking-[0.3em] block mb-2">
-                    {selectedProduct.category}
-                  </span>
-                  <h3 className="font-display font-extrabold text-2xl md:text-3xl text-theme-text tracking-wide mb-4">
-                    {selectedProduct.name}
-                  </h3>
-                  
-                  {/* Price */}
-                  <div className="mb-6">
-                    <span className="text-[10px] text-theme-muted uppercase tracking-widest block mb-1">Price</span>
-                    <span className="text-2xl font-black text-theme-text">
-                      Rs. {selectedProduct.price.toLocaleString()}
-                    </span>
-                  </div>
-
-                  {/* Description */}
-                  <p className="text-theme-muted text-xs leading-relaxed mb-6 font-light">
-                    {selectedProduct.description}
-                  </p>
-
-                  {/* Colors */}
-                  <div className="mb-6">
-                    <span className="text-[10px] text-theme-muted uppercase tracking-widest block mb-2">Select Color</span>
-                    <div className="flex gap-3">
-                      {selectedProduct.colors.map((color) => (
-                        <button
-                          key={color.name}
-                          onClick={() => setModalColor(color.name)}
-                          className={`w-7 h-7 rounded-full border-2 cursor-pointer flex items-center justify-center transition-all ${
-                            modalColor === color.name 
-                              ? 'border-gold scale-110 shadow-lg shadow-gold/20' 
-                              : 'border-transparent hover:scale-105'
-                          } ${color.class}`}
-                          title={color.name}
-                        >
-                          {modalColor === color.name && (
-                            <Check className="w-3.5 h-3.5 text-gold" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Sizes */}
-                  <div className="mb-8">
-                    <span className="text-[10px] text-theme-muted uppercase tracking-widest block mb-2">Select Size</span>
-                    <div className="flex gap-2">
-                      {selectedProduct.sizes.map((size) => (
-                        <button
-                          key={size}
-                          onClick={() => setSelectedSize(size)}
-                          className={`w-10 h-10 border text-xs font-bold transition-all rounded cursor-pointer ${
-                            selectedSize === size 
-                              ? 'border-gold bg-gold text-black border-gold' 
-                              : 'border-theme-border text-theme-muted hover:border-gold hover:text-gold'
-                          }`}
-                        >
-                          {size}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-
-                {/* Add to Cart Actions */}
-                <div className="flex flex-col gap-3">
-                  <button
-                    onClick={() => handleAddToCart(selectedProduct)}
-                    className="w-full py-4 bg-theme-text text-theme-bg hover:bg-gold hover:text-black font-bold uppercase tracking-widest text-xs transition-colors duration-300 rounded cursor-pointer shadow-lg hover:shadow-gold/25"
-                  >
-                    Add To Bag
-                  </button>
-                  
-                  {successMessage && (
-                    <motion.div 
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="text-center text-xs font-bold text-gold tracking-widest"
-                    >
-                      ✓ Product added to your bag!
-                    </motion.div>
-                  )}
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
     </div>
   );
 }
